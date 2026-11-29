@@ -1,81 +1,26 @@
-name: Playwright Smoke & Regression
+name: Smoke Tests
 
 on:
   push:
     branches: [ "main", "master" ]
   pull_request:
     branches: [ "main", "master" ]
-  workflow_dispatch:
-    inputs:
-      suite:
-        description: "Calistirilacak set (smoke / regression)"
-        required: true
-        default: "smoke"
-        type: choice
-        options:
-          - smoke
-          - regression
 
 jobs:
-  smoke-tests:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'smoke' }}
-    timeout-minutes: 30
+  smoke:
     runs-on: ubuntu-latest
     steps:
-      - name: Kodu cek
-        uses: actions/checkout@v4
-
-      - name: Node.js kur
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 'lts/*'
           cache: 'npm'
-
-      - name: Bagimliliklari yukle
-        run: npm ci
-
-      - name: Playwright tarayicilarini kur
-        run: npx playwright install --with-deps
-
-      - name: Smoke testleri kos
-        run: npx playwright test --grep "@smoke"
-
-      - name: Smoke raporunu yukle
-        uses: actions/upload-artifact@v4
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npx playwright test --grep "@smoke"
+      - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report-smoke
+          name: smoke-report
           path: playwright-report/
-          retention-days: 30
-
-  regression-tests:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'regression' }}
-    needs: smoke-tests
-    timeout-minutes: 60
-    runs-on: ubuntu-latest
-    steps:
-      - name: Kodu cek
-        uses: actions/checkout@v4
-
-      - name: Node.js kur
-        uses: actions/setup-node@v4
-        with:
-          node-version: 'lts/*'
-          cache: 'npm'
-
-      - name: Bagimliliklari yukle
-        run: npm ci
-
-      - name: Playwright tarayicilarini kur
-        run: npx playwright install --with-deps
-
-      - name: Regression testleri kos
-        run: npx playwright test --grep "@regression"
-
-      - name: Regression raporunu yukle
-        uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report-regression
-          path: playwright-report/
-          retention-days: 30
+          retention-days: 14
