@@ -1,27 +1,81 @@
-name: Playwright Tests
+name: Playwright Smoke & Regression
+
 on:
   push:
-    branches: [ main, master ]
+    branches: [ "main", "master" ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Calistirilacak set (smoke / regression)"
+        required: true
+        default: "smoke"
+        type: choice
+        options:
+          - smoke
+          - regression
+
 jobs:
-  test:
+  smoke-tests:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'smoke' }}
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu cek
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Bagimliliklari yukle
+        run: npm ci
+
+      - name: Playwright tarayicilarini kur
+        run: npx playwright install --with-deps
+
+      - name: Smoke testleri kos
+        run: npx playwright test --grep "@smoke"
+
+      - name: Smoke raporunu yukle
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-smoke
+          path: playwright-report/
+          retention-days: 30
+
+  regression-tests:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.suite == 'regression' }}
+    needs: smoke-tests
     timeout-minutes: 60
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: lts/*
-    - name: Install dependencies
-      run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
-      run: npx playwright test
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
+      - name: Kodu cek
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Bagimliliklari yukle
+        run: npm ci
+
+      - name: Playwright tarayicilarini kur
+        run: npx playwright install --with-deps
+
+      - name: Regression testleri kos
+        run: npx playwright test --grep "@regression"
+
+      - name: Regression raporunu yukle
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-regression
+          path: playwright-report/
+          retention-days: 30
