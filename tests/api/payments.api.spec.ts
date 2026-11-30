@@ -36,8 +36,12 @@ test.describe('Katman 2 - API Gateway (AuthN/AuthZ, idempotency anahtarı, rate 
 
   test('Bozuk JSON -> 400 FF02 (sözdizimi hatası) @regression', async ({ request }) => {
     const res = await request.post('/api/v1/payments/iso20022', {
-      data: '{"endToEndId": ',
-      headers: { ...AUTH, 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() },
+      data: Buffer.from('{"endToEndId": "E2E-1", invalid}'),
+      headers: {
+        ...AUTH,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': randomUUID(),
+      },
     });
     expect(res.status()).toBe(400);
     expect((await res.json()).code).toBe('FF02');
