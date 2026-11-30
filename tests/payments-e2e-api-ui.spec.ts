@@ -305,4 +305,24 @@ test.describe('Payments & Channels - API ve UI E2E Senaryoları', () => {
     await expect(page.locator('#tx-status')).toHaveText('Status: AM02');
     await expect(page.locator('#tx-msg')).toHaveText('Instant limit exceeded');
   });
+  test('UI üzerinden NORM (Standart) ödeme gönderme ve PDNG statüsünü doğrulama @regression', async ({ page }) => {
+    await page.goto('https://payments.local/transfer');
+    await page.selectOption('#payment-type', 'NORM');
+    await page.fill('#amount', '4200');
+    await page.fill('#e2e-id', 'E2E-NORM-888');
+
+    const [apiResponse] = await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes('/api/v1/payments/iso20022') && res.request().method() === 'POST'
+      ),
+      page.click('#submit-btn'),
+    ]);
+
+    expect(apiResponse.status()).toBe(202);
+    const json = await apiResponse.json();
+    expect(json.txStatus).toBe('PDNG');
+
+    await expect(page.locator('#tx-status')).toHaveText('Status: PDNG');
+    await expect(page.locator('#tx-ref')).toHaveText('EndToEndId: E2E-NORM-888');
+  });
 });
